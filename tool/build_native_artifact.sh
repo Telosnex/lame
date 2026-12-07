@@ -247,13 +247,7 @@ case "$os" in
     [[ "$machine" == *"$expected_machine"* ]] || {
       echo "Wrong machine: expected $expected_machine, got$machine" >&2; exit 1;
     }
-    needed="$("$readelf" -d "$artifact" | awk '/NEEDED/ {print $NF}' | tr -d '[]' | sort | tr '\n' ' ')"
-    for library in $needed; do
-      case "$library" in
-        libc.so*|libm.so*|libdl.so*) ;;
-        *) echo "Unexpected dependency: $library" >&2; exit 1 ;;
-      esac
-    done
+    bash "$root/tool/check_elf_needed.sh" "$readelf" "$artifact"
     "$nm_tool" -D --defined-only "$artifact" | awk '{print $3}' \
       | sed 's/@@.*//' | grep '^lame_shim_' | sort > "$actual_exports"
     ;;

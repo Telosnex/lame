@@ -113,6 +113,7 @@ Future<void> _buildFromSource(
     'src/lame_config/config.h',
     'src/exports_windows.def',
     'tool/build_native_artifact.sh',
+    'tool/check_elf_needed.sh',
   ]) {
     output.dependencies.add(input.packageRoot.resolve(path));
   }
