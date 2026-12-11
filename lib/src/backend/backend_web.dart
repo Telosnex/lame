@@ -52,6 +52,98 @@ final class _WebBackend implements LameBackend {
   @override
   late final String buildInfo;
 
+  /// Open encoders by handle. An encoder lives in one Worker: a Worker that
+  /// fails takes its encoders with it.
+  final _encoders = <int, _RemoteEncoder>{};
+  int _nextHandle = 1;
+
+  @override
+  Future<int> openEncoder({
+    required int channels,
+    required int sampleRate,
+    required int mode,
+    required int value,
+    required int quality,
+  }) async {
+    final worker = _worker ??= _start();
+    final result = _HandleResult._(
+      await _request(
+        (id) => _Request(
+          id: id,
+          operation: 'open',
+          channels: channels,
+          sampleRate: sampleRate,
+          mode: mode,
+          value: value,
+          quality: quality,
+        ),
+        const [],
+      ),
+    );
+    final handle = _nextHandle++;
+    _encoders[handle] = _RemoteEncoder(worker, result.handle);
+    return handle;
+  }
+
+  _RemoteEncoder _encoder(int handle) {
+    final encoder = _encoders[handle];
+    if (encoder == null || !identical(encoder.worker, _worker)) {
+      throw const LameException(-5, 'The encoder is finished or failed');
+    }
+    return encoder;
+  }
+
+  @override
+  Future<Uint8List> encodePiece(
+    int handle,
+    Int16List pcm,
+    int frameCount,
+  ) async {
+    final encoder = _encoder(handle);
+    final buffer = _copy(pcm);
+    final result = _EncodeResult._(
+      await _request(
+        (id) => _Request(
+          id: id,
+          operation: 'encodePiece',
+          handle: encoder.remote,
+          pcm: buffer,
+          frameCount: frameCount,
+        ),
+        [buffer],
+      ),
+    );
+    return result.bytes.toDart;
+  }
+
+  @override
+  Future<LameEnding> finishEncoder(int handle) async {
+    final encoder = _encoder(handle);
+    final result = _FinishResult._(
+      await _request(
+        (id) => _Request(id: id, operation: 'finish', handle: encoder.remote),
+        const [],
+      ),
+    );
+    return LameEnding(result.tail.toDart, result.tagFrame.toDart);
+  }
+
+  @override
+  void releaseEncoder(int handle) {
+    final encoder = _encoders.remove(handle);
+    if (encoder == null || !identical(encoder.worker, _worker)) return;
+    _request(
+      (id) => _Request(id: id, operation: 'release', handle: encoder.remote),
+      const [],
+    ).ignore();
+  }
+
+  /// A copy of [pcm]'s bytes: the transfer detaches it, and the caller keeps
+  /// its list.
+  static JSArrayBuffer _copy(Int16List pcm) => Uint8List.fromList(
+    pcm.buffer.asUint8List(pcm.offsetInBytes, pcm.lengthInBytes),
+  ).toJS.buffer;
+
   @override
   Future<Uint8List> encode(
     Int16List pcm, {
@@ -62,10 +154,7 @@ final class _WebBackend implements LameBackend {
     required int value,
     required int quality,
   }) async {
-    // A copy: the transfer detaches it, and the caller keeps its list.
-    final buffer = Uint8List.fromList(
-      pcm.buffer.asUint8List(pcm.offsetInBytes, pcm.lengthInBytes),
-    ).toJS.buffer;
+    final buffer = _copy(pcm);
     final result = _EncodeResult._(
       await _request(
         (id) => _Request(
@@ -130,6 +219,7 @@ final class _WebBackend implements LameBackend {
   void _fail(LameException error) {
     _worker?.terminate();
     _worker = null;
+    _encoders.clear();
     final pending = List.of(_pending.values);
     _pending.clear();
     for (final completer in pending) {
@@ -182,6 +272,7 @@ extension type _Request._(JSObject _) implements JSObject {
   external factory _Request({
     int id,
     String operation,
+    int handle,
     JSArrayBuffer pcm,
     int frameCount,
     int channels,
@@ -209,4 +300,22 @@ extension type _BuildInfoResult._(JSObject _) implements JSObject {
 
 extension type _EncodeResult._(JSObject _) implements JSObject {
   external JSUint8Array get bytes;
+}
+
+extension type _HandleResult._(JSObject _) implements JSObject {
+  external int get handle;
+}
+
+extension type _FinishResult._(JSObject _) implements JSObject {
+  external JSUint8Array get tail;
+  external JSUint8Array get tagFrame;
+}
+
+final class _RemoteEncoder {
+  _RemoteEncoder(this.worker, this.remote);
+
+  final _Worker worker;
+
+  /// The encoder's pointer in the Worker's Wasm memory.
+  final int remote;
 }

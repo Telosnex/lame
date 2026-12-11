@@ -88,14 +88,83 @@ static void check_digest(uint32_t mode, uint32_t value, uint64_t expected) {
   free(pcm);
 }
 
+// Pieces of the encoder, with the tag frame written over their start, are
+// the bytes of one lame_shim_encode_pcm16 call.
+static void check_pieces(uint32_t channels, uint32_t mode, uint32_t value) {
+  const uint32_t rate = 22050, frames = rate * 2 + 17;
+  int16_t *pcm = (int16_t *)malloc(sizeof(int16_t) * frames * channels);
+  for (uint32_t i = 0; i < frames * channels; i++) {
+    pcm[i] = (int16_t)(sin(i / 7.0) * 7000);
+  }
+  lame_shim_buffer *whole = NULL;
+  CHECK(lame_shim_encode_pcm16(pcm, frames, channels, rate, mode, value, 2,
+                               &whole) == LAME_SHIM_OK);
+
+  lame_shim_encoder *encoder = NULL;
+  CHECK(lame_shim_encoder_open(channels, rate, mode, value, 2, &encoder) ==
+        LAME_SHIM_OK);
+  uint8_t *joined = (uint8_t *)malloc(lame_shim_buffer_length(whole) + 65536);
+  uint32_t length = 0;
+  const uint32_t sizes[] = {0, 1, 1000, 8193, 7};
+  uint32_t done = 0;
+  for (uint32_t i = 0; done < frames; i++) {
+    uint32_t size = sizes[i % 5];
+    if (size > frames - done) size = frames - done;
+    lame_shim_buffer *piece = NULL;
+    CHECK(lame_shim_encoder_encode(encoder, pcm + (size_t)done * channels, size,
+                                   &piece) == LAME_SHIM_OK);
+    memcpy(joined + length, lame_shim_buffer_data(piece),
+           lame_shim_buffer_length(piece));
+    length += lame_shim_buffer_length(piece);
+    lame_shim_buffer_release(piece);
+    done += size;
+  }
+  lame_shim_buffer *tail = NULL, *tag = NULL;
+  CHECK(lame_shim_encoder_finish(encoder, &tail, &tag) == LAME_SHIM_OK);
+  memcpy(joined + length, lame_shim_buffer_data(tail),
+         lame_shim_buffer_length(tail));
+  length += lame_shim_buffer_length(tail);
+  // A frame too small for the tag gives none: 32 kbit/s at 22.05 kHz.
+  CHECK((lame_shim_buffer_length(tag) > 0) == (mode != LAME_SHIM_MODE_CBR));
+  memcpy(joined, lame_shim_buffer_data(tag), lame_shim_buffer_length(tag));
+  CHECK(length == lame_shim_buffer_length(whole));
+  CHECK(memcmp(joined, lame_shim_buffer_data(whole), length) == 0);
+
+  // A finished encoder takes only release.
+  lame_shim_buffer *after = (lame_shim_buffer *)&failures;
+  CHECK(lame_shim_encoder_encode(encoder, pcm, 1, &after) ==
+        LAME_SHIM_ERROR_ENCODER_STATE);
+  CHECK(after == NULL);
+  CHECK(lame_shim_encoder_finish(encoder, &tail, &tag) ==
+        LAME_SHIM_ERROR_ENCODER_STATE);
+  lame_shim_encoder_release(encoder);
+  lame_shim_buffer_release(tail);
+  lame_shim_buffer_release(tag);
+  lame_shim_buffer_release(whole);
+  free(joined);
+  free(pcm);
+}
+
 int main(void) {
   CHECK(lame_shim_abi_version() == LAME_SHIM_ABI_VERSION);
-  CHECK(strcmp(lame_shim_build_info(), "lame 1, LAME 3.100") == 0);
+  CHECK(strcmp(lame_shim_build_info(), "lame 2, LAME 3.100") == 0);
   CHECK(strcmp(lame_shim_error_message(LAME_SHIM_OK), "OK") == 0);
 
   check_stream(1, LAME_SHIM_MODE_CBR, 128);
   check_stream(2, LAME_SHIM_MODE_VBR, 4);
   check_stream(2, LAME_SHIM_MODE_ABR, 96);
+
+  check_pieces(1, LAME_SHIM_MODE_CBR, 32);
+  check_pieces(2, LAME_SHIM_MODE_VBR, 4);
+  check_pieces(1, LAME_SHIM_MODE_ABR, 48);
+
+  lame_shim_encoder *encoder = (lame_shim_encoder *)&failures;
+  CHECK(lame_shim_encoder_open(3, 44100, 0, 128, 2, &encoder) ==
+        LAME_SHIM_ERROR_INVALID_ARGUMENT);
+  CHECK(encoder == NULL);
+  CHECK(lame_shim_encoder_open(1, 44100, 0, 128, 2, NULL) ==
+        LAME_SHIM_ERROR_INVALID_ARGUMENT);
+  lame_shim_encoder_release(NULL);
 
   check_digest(LAME_SHIM_MODE_CBR, 128, 0x19c24989dae6fb3eull);
   check_digest(LAME_SHIM_MODE_VBR, 4, 0x1806b78e2ba7cedeull);

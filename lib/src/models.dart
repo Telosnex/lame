@@ -1,6 +1,8 @@
 /// @docImport 'lame.dart';
 library;
 
+import 'dart:typed_data';
+
 /// How [Lame.encode] chooses the bitrate of each frame.
 sealed class Mp3Bitrate {
   const Mp3Bitrate._();
@@ -54,14 +56,30 @@ final class AverageBitrate extends Mp3Bitrate {
   String toString() => 'Mp3Bitrate.average($kbps)';
 }
 
+/// The end of a stream from [LameEncoder.finish].
+final class LameEnding {
+  /// See [LameEnding].
+  const LameEnding(this.tail, this.tagFrame);
+
+  /// The last MP3 bytes: append them after every piece.
+  final Uint8List tail;
+
+  /// The Xing/LAME tag frame. Write it over the first [tagFrame] length
+  /// bytes of the stream, which hold a placeholder of the same size. It is
+  /// empty when the frames are too small for a tag, for example 32 kbit/s
+  /// CBR at 22.05 kHz.
+  final Uint8List tagFrame;
+}
+
 /// A failure of the native library or the Wasm module.
 final class LameException implements Exception {
   /// A failure with the status code of `src/lame_shim.h`.
   const LameException(this.status, this.message);
 
   /// The status code: negative. -1 invalid argument, -2 out of memory, -3
-  /// a configuration that LAME does not support, -4 an encode failure. -100
-  /// and lower are failures to load the library or the Web Worker.
+  /// a configuration that LAME does not support, -4 an encode failure, -5 an
+  /// encoder that is finished or failed. -100 and lower are failures to load
+  /// the library or the Web Worker.
   final int status;
 
   /// An English description.

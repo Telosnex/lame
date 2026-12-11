@@ -26,6 +26,24 @@ final mp3 = await Lame.encode(
 `Lame.encode` runs on a helper isolate on native platforms, and in a Web
 Worker in browsers. It does not block the caller's thread.
 
+For long audio, encode it in pieces. Only one piece of PCM and the MP3 are
+in memory:
+
+```dart
+final encoder = await Lame.openEncoder(sampleRate: 16000, channels: 1);
+final mp3 = BytesBuilder(copy: false);
+for (final piece in pcmPieces) {
+  mp3.add(await encoder.encode(piece));
+}
+final end = await encoder.finish();
+mp3.add(end.tail);
+final file = mp3.takeBytes()..setAll(0, end.tagFrame);
+```
+
+The tag frame goes over a placeholder at the start of the stream. If you
+write the pieces to a file, write the tag frame at offset 0 at the end. Call
+`release` to drop an encoder without `finish`.
+
 | Bitrate | Value |
 |---|---|
 | `Mp3Bitrate.constant(kbps)` | 8 to 320 kbit/s. The default is `constant(128)`. |

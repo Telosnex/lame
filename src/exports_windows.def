@@ -3,6 +3,10 @@ EXPORTS
   lame_shim_abi_version
   lame_shim_build_info
   lame_shim_encode_pcm16
+  lame_shim_encoder_open
+  lame_shim_encoder_encode
+  lame_shim_encoder_finish
+  lame_shim_encoder_release
   lame_shim_buffer_data
   lame_shim_buffer_length
   lame_shim_buffer_release

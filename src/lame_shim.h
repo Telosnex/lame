@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 // The ABI version. It changes with any change of this header.
-#define LAME_SHIM_ABI_VERSION 1
+#define LAME_SHIM_ABI_VERSION 2
 
 // Status codes. 0 is success; the others are negative.
 #define LAME_SHIM_OK 0
@@ -26,6 +26,8 @@ extern "C" {
 #define LAME_SHIM_ERROR_OUT_OF_MEMORY -2
 #define LAME_SHIM_ERROR_UNSUPPORTED_CONFIG -3
 #define LAME_SHIM_ERROR_ENCODE_FAILED -4
+// An encoder call after lame_shim_encoder_finish or after a failure.
+#define LAME_SHIM_ERROR_ENCODER_STATE -5
 
 // Bitrate modes of lame_shim_encode_pcm16.
 // Constant bitrate. value: the bitrate in kbit/s, for example 128.
@@ -37,6 +39,10 @@ extern "C" {
 
 // Encoded MP3 bytes. lame_shim_buffer_release frees it.
 typedef struct lame_shim_buffer lame_shim_buffer;
+
+// An MP3 encoder that takes its input in pieces.
+// lame_shim_encoder_release frees it.
+typedef struct lame_shim_encoder lame_shim_encoder;
 
 // Returns LAME_SHIM_ABI_VERSION of the built library.
 LAME_SHIM_EXPORT int32_t lame_shim_abi_version(void);
@@ -60,6 +66,41 @@ LAME_SHIM_EXPORT int32_t lame_shim_encode_pcm16(
     const int16_t *pcm, uint32_t frame_count, uint32_t channel_count,
     uint32_t sample_rate, uint32_t mode, uint32_t value, uint32_t quality,
     lame_shim_buffer **out);
+
+// Opens an encoder for 16-bit PCM in pieces. The arguments are those of
+// lame_shim_encode_pcm16. On success, *out is a new encoder and the result
+// is LAME_SHIM_OK. On failure, *out is NULL and the result is a status code.
+//
+// The pieces of lame_shim_encoder_encode, then the tail of
+// lame_shim_encoder_finish, make the same bytes as lame_shim_encode_pcm16
+// of all the input, once the tag frame is written over their start.
+LAME_SHIM_EXPORT int32_t lame_shim_encoder_open(
+    uint32_t channel_count, uint32_t sample_rate, uint32_t mode,
+    uint32_t value, uint32_t quality, lame_shim_encoder **out);
+
+// Encodes the next frame_count frames of pcm, interleaved for 2 channels.
+// *out is a new buffer with the MP3 bytes that are ready; it can be empty.
+// The first bytes of the stream are a placeholder for the tag frame.
+//
+// On failure, *out is NULL, and the encoder takes only
+// lame_shim_encoder_release.
+LAME_SHIM_EXPORT int32_t lame_shim_encoder_encode(
+    lame_shim_encoder *encoder, const int16_t *pcm, uint32_t frame_count,
+    lame_shim_buffer **out);
+
+// Ends the stream. *tail is a new buffer with the last MP3 bytes. *tag is a
+// new buffer with the Xing/LAME tag frame: write it over the first
+// lame_shim_buffer_length(*tag) bytes of the stream. It is empty if the
+// stream has no tag frame.
+//
+// After this call, the encoder takes only lame_shim_encoder_release. On
+// failure, *tail and *tag are NULL.
+LAME_SHIM_EXPORT int32_t lame_shim_encoder_finish(lame_shim_encoder *encoder,
+                                                  lame_shim_buffer **tail,
+                                                  lame_shim_buffer **tag);
+
+// Frees encoder, finished or not. NULL is allowed.
+LAME_SHIM_EXPORT void lame_shim_encoder_release(lame_shim_encoder *encoder);
 
 // The bytes of buffer. Valid until lame_shim_buffer_release.
 LAME_SHIM_EXPORT const uint8_t *lame_shim_buffer_data(

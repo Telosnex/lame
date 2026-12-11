@@ -47,6 +47,77 @@ external int lame_shim_encode_pcm16(
   ffi.Pointer<ffi.Pointer<lame_shim_buffer>> out,
 );
 
+/// Opens an encoder for 16-bit PCM in pieces. The arguments are those of
+/// lame_shim_encode_pcm16. On success, *out is a new encoder and the result
+/// is LAME_SHIM_OK. On failure, *out is NULL and the result is a status code.
+///
+/// The pieces of lame_shim_encoder_encode, then the tail of
+/// lame_shim_encoder_finish, make the same bytes as lame_shim_encode_pcm16
+/// of all the input, once the tag frame is written over their start.
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Uint32,
+    ffi.Uint32,
+    ffi.Uint32,
+    ffi.Uint32,
+    ffi.Uint32,
+    ffi.Pointer<ffi.Pointer<lame_shim_encoder>>,
+  )
+>()
+external int lame_shim_encoder_open(
+  int channel_count,
+  int sample_rate,
+  int mode,
+  int value,
+  int quality,
+  ffi.Pointer<ffi.Pointer<lame_shim_encoder>> out,
+);
+
+/// Encodes the next frame_count frames of pcm, interleaved for 2 channels.
+/// *out is a new buffer with the MP3 bytes that are ready; it can be empty.
+/// The first bytes of the stream are a placeholder for the tag frame.
+///
+/// On failure, *out is NULL, and the encoder takes only
+/// lame_shim_encoder_release.
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<lame_shim_encoder>,
+    ffi.Pointer<ffi.Int16>,
+    ffi.Uint32,
+    ffi.Pointer<ffi.Pointer<lame_shim_buffer>>,
+  )
+>()
+external int lame_shim_encoder_encode(
+  ffi.Pointer<lame_shim_encoder> encoder,
+  ffi.Pointer<ffi.Int16> pcm,
+  int frame_count,
+  ffi.Pointer<ffi.Pointer<lame_shim_buffer>> out,
+);
+
+/// Ends the stream. *tail is a new buffer with the last MP3 bytes. *tag is a
+/// new buffer with the Xing/LAME tag frame: write it over the first
+/// lame_shim_buffer_length(*tag) bytes of the stream. It is empty if the
+/// stream has no tag frame.
+///
+/// After this call, the encoder takes only lame_shim_encoder_release. On
+/// failure, *tail and *tag are NULL.
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<lame_shim_encoder>,
+    ffi.Pointer<ffi.Pointer<lame_shim_buffer>>,
+    ffi.Pointer<ffi.Pointer<lame_shim_buffer>>,
+  )
+>()
+external int lame_shim_encoder_finish(
+  ffi.Pointer<lame_shim_encoder> encoder,
+  ffi.Pointer<ffi.Pointer<lame_shim_buffer>> tail,
+  ffi.Pointer<ffi.Pointer<lame_shim_buffer>> tag,
+);
+
+/// Frees encoder, finished or not. NULL is allowed.
+@ffi.Native<ffi.Void Function(ffi.Pointer<lame_shim_encoder>)>()
+external void lame_shim_encoder_release(ffi.Pointer<lame_shim_encoder> encoder);
+
 /// The bytes of buffer. Valid until lame_shim_buffer_release.
 @ffi.Native<ffi.Pointer<ffi.Uint8> Function(ffi.Pointer<lame_shim_buffer>)>()
 external ffi.Pointer<ffi.Uint8> lame_shim_buffer_data(
@@ -67,7 +138,9 @@ external ffi.Pointer<ffi.Char> lame_shim_error_message(int status);
 
 final class lame_shim_buffer extends ffi.Opaque {}
 
-const int LAME_SHIM_ABI_VERSION = 1;
+final class lame_shim_encoder extends ffi.Opaque {}
+
+const int LAME_SHIM_ABI_VERSION = 2;
 
 const int LAME_SHIM_OK = 0;
 
@@ -78,6 +151,8 @@ const int LAME_SHIM_ERROR_OUT_OF_MEMORY = -2;
 const int LAME_SHIM_ERROR_UNSUPPORTED_CONFIG = -3;
 
 const int LAME_SHIM_ERROR_ENCODE_FAILED = -4;
+
+const int LAME_SHIM_ERROR_ENCODER_STATE = -5;
 
 const int LAME_SHIM_MODE_CBR = 0;
 

@@ -67,7 +67,7 @@ void main() {
   );
 
   test('buildInfo names LAME 3.100', () async {
-    expect(await Lame.buildInfo, 'lame 1, LAME 3.100');
+    expect(await Lame.buildInfo, 'lame 2, LAME 3.100');
   });
 
   test('CBR stereo at 44.1 kHz', () async {
@@ -169,6 +169,111 @@ void main() {
           'f1b6aeac5ef3db120ab6c22f6a746d2d3cad6462ab00b2cfd3aa1e2c211e65d0',
       'Mp3Bitrate.average(96)':
           '0fcfaaae71b66ccb0b2dc694c461b7c00734c43871f9d7c61ab6f047d847b33b',
+    });
+  });
+
+  group('LameEncoder', () {
+    /// The pieces of [pcm], [sizes] frames at a time, joined as a file.
+    Future<Uint8List> inPieces(
+      Int16List pcm,
+      int channels,
+      List<int> sizes, {
+      required int sampleRate,
+      required Mp3Bitrate bitrate,
+    }) async {
+      final encoder = await Lame.openEncoder(
+        sampleRate: sampleRate,
+        channels: channels,
+        bitrate: bitrate,
+      );
+      final file = BytesBuilder(copy: false);
+      // Calls run in order without waiting for each other.
+      final pieces = <Future<Uint8List>>[];
+      var at = 0;
+      for (var i = 0; at < pcm.length; i++) {
+        final end = min(pcm.length, at + sizes[i % sizes.length] * channels);
+        pieces.add(encoder.encode(Int16List.sublistView(pcm, at, end)));
+        at = end;
+      }
+      final ending = encoder.finish();
+      for (final piece in pieces) {
+        file.add(await piece);
+      }
+      final end = await ending;
+      file.add(end.tail);
+      final bytes = file.takeBytes();
+      bytes.setAll(0, end.tagFrame);
+      return bytes;
+    }
+
+    for (final (channels, bitrate) in const [
+      (2, Mp3Bitrate.constant(128)),
+      (1, Mp3Bitrate.variable(4)),
+      (1, Mp3Bitrate.average(48)),
+      (1, Mp3Bitrate.constant(32)),
+    ]) {
+      test(
+        'pieces make the bytes of one encode: $channels ch, $bitrate',
+        () async {
+          final pcm = tone(sampleRate: 22050, channels: channels, seconds: 2.3);
+          final whole = await Lame.encode(
+            pcm,
+            sampleRate: 22050,
+            channels: channels,
+            bitrate: bitrate,
+          );
+          expect(
+            await inPieces(
+              pcm,
+              channels,
+              [0, 1, 1000, 8193, 7],
+              sampleRate: 22050,
+              bitrate: bitrate,
+            ),
+            whole,
+          );
+        },
+      );
+    }
+
+    test('the tag frame is empty when the frames are too small', () async {
+      final encoder = await Lame.openEncoder(
+        sampleRate: 22050,
+        channels: 1,
+        bitrate: const Mp3Bitrate.constant(32),
+      );
+      await encoder.encode(tone(sampleRate: 22050, channels: 1));
+      expect((await encoder.finish()).tagFrame, isEmpty);
+    });
+
+    test('after finish or release, calls throw StateError', () async {
+      final finished = await Lame.openEncoder(sampleRate: 44100, channels: 1);
+      await finished.finish();
+      expect(() => finished.encode(Int16List(2)), throwsStateError);
+      expect(finished.finish, throwsStateError);
+      await finished.release();
+
+      final released = await Lame.openEncoder(sampleRate: 44100, channels: 2);
+      final piece = released.encode(Int16List(4));
+      final done = released.release();
+      expect(() => released.encode(Int16List(2)), throwsStateError);
+      expect(await piece, isA<Uint8List>());
+      await done;
+      await released.release();
+    });
+
+    test('invalid arguments', () async {
+      expect(
+        () => Lame.openEncoder(sampleRate: 44100, channels: 3),
+        throwsArgumentError,
+      );
+      expect(
+        () => Lame.openEncoder(sampleRate: 0, channels: 1),
+        throwsRangeError,
+      );
+      final encoder = await Lame.openEncoder(sampleRate: 44100, channels: 2);
+      expect(() => encoder.encode(Int16List(3)), throwsArgumentError);
+      await encoder.release();
     });
   });
 

@@ -41,6 +41,8 @@ const char *lame_shim_error_message(int32_t status) {
       return "LAME does not support this configuration";
     case LAME_SHIM_ERROR_ENCODE_FAILED:
       return "LAME failed to encode";
+    case LAME_SHIM_ERROR_ENCODER_STATE:
+      return "The encoder is finished or failed";
     default:
       return "Unknown error";
   }
@@ -89,10 +91,67 @@ static int lame_shim_configure(lame_global_flags *flags, uint32_t channel_count,
   }
 }
 
-static int32_t lame_shim_encode_all(lame_global_flags *flags,
-                                   const int16_t *pcm, uint32_t frame_count,
-                                   uint32_t channel_count,
-                                   lame_shim_buffer *buffer) {
+struct lame_shim_encoder {
+  lame_global_flags *flags;
+  uint32_t channel_count;
+  // 0 open, 1 finished or failed.
+  int closed;
+};
+
+static int lame_shim_valid_config(uint32_t channel_count, uint32_t sample_rate,
+                                  uint32_t mode, uint32_t value,
+                                  uint32_t quality) {
+  if ((channel_count != 1 && channel_count != 2) || sample_rate == 0 ||
+      sample_rate > 192000u || quality > 9u) {
+    return 0;
+  }
+  switch (mode) {
+    case LAME_SHIM_MODE_CBR:
+    case LAME_SHIM_MODE_ABR:
+      return value >= 8u && value <= 320u;
+    case LAME_SHIM_MODE_VBR:
+      return value <= 9u;
+    default:
+      return 0;
+  }
+}
+
+static lame_shim_buffer *lame_shim_buffer_new(void) {
+  return (lame_shim_buffer *)calloc(1, sizeof(lame_shim_buffer));
+}
+
+int32_t lame_shim_encoder_open(uint32_t channel_count, uint32_t sample_rate,
+                               uint32_t mode, uint32_t value, uint32_t quality,
+                               lame_shim_encoder **out) {
+  if (out == NULL) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
+  *out = NULL;
+  if (!lame_shim_valid_config(channel_count, sample_rate, mode, value,
+                              quality)) {
+    return LAME_SHIM_ERROR_INVALID_ARGUMENT;
+  }
+  lame_shim_encoder *encoder =
+      (lame_shim_encoder *)calloc(1, sizeof(lame_shim_encoder));
+  if (encoder == NULL) return LAME_SHIM_ERROR_OUT_OF_MEMORY;
+  encoder->flags = lame_init();
+  if (encoder->flags == NULL) {
+    free(encoder);
+    return LAME_SHIM_ERROR_OUT_OF_MEMORY;
+  }
+  encoder->channel_count = channel_count;
+  if (!lame_shim_configure(encoder->flags, channel_count, sample_rate, mode,
+                           value, quality) ||
+      lame_init_params(encoder->flags) < 0) {
+    lame_shim_encoder_release(encoder);
+    return LAME_SHIM_ERROR_UNSUPPORTED_CONFIG;
+  }
+  *out = encoder;
+  return LAME_SHIM_OK;
+}
+
+// Appends the MP3 bytes of frame_count frames of pcm to buffer.
+static int32_t lame_shim_encode_into(lame_shim_encoder *encoder,
+                                     const int16_t *pcm, uint32_t frame_count,
+                                     lame_shim_buffer *buffer) {
   uint32_t done = 0;
   while (done < frame_count) {
     uint32_t frames = frame_count - done;
@@ -100,13 +159,13 @@ static int32_t lame_shim_encode_all(lame_global_flags *flags,
     if (!lame_shim_reserve(buffer, LAME_SHIM_CHUNK_BOUND)) {
       return LAME_SHIM_ERROR_OUT_OF_MEMORY;
     }
-    const int16_t *chunk = pcm + (size_t)done * channel_count;
+    const int16_t *chunk = pcm + (size_t)done * encoder->channel_count;
     unsigned char *out = buffer->data + buffer->length;
     int written =
-        channel_count == 1
-            ? lame_encode_buffer(flags, chunk, NULL, (int)frames, out,
+        encoder->channel_count == 1
+            ? lame_encode_buffer(encoder->flags, chunk, NULL, (int)frames, out,
                                  (int)LAME_SHIM_CHUNK_BOUND)
-            : lame_encode_buffer_interleaved(flags, (short *)chunk,
+            : lame_encode_buffer_interleaved(encoder->flags, (short *)chunk,
                                              (int)frames, out,
                                              (int)LAME_SHIM_CHUNK_BOUND);
     if (written < 0) {
@@ -116,23 +175,86 @@ static int32_t lame_shim_encode_all(lame_global_flags *flags,
     buffer->length += (uint32_t)written;
     done += frames;
   }
+  return LAME_SHIM_OK;
+}
 
+// Appends the flushed bytes to tail, and puts the tag frame in tag.
+static int32_t lame_shim_finish_into(lame_shim_encoder *encoder,
+                                     lame_shim_buffer *tail,
+                                     lame_shim_buffer *tag) {
   // lame_encode_flush writes at most 7200 bytes (lame.h).
-  if (!lame_shim_reserve(buffer, 7200u)) return LAME_SHIM_ERROR_OUT_OF_MEMORY;
+  if (!lame_shim_reserve(tail, 7200u)) return LAME_SHIM_ERROR_OUT_OF_MEMORY;
   int written =
-      lame_encode_flush(flags, buffer->data + buffer->length, 7200);
+      lame_encode_flush(encoder->flags, tail->data + tail->length, 7200);
   if (written < 0) return LAME_SHIM_ERROR_ENCODE_FAILED;
-  buffer->length += (uint32_t)written;
+  tail->length += (uint32_t)written;
 
   // The stream starts with a placeholder frame for the Xing/LAME tag: there
-  // is no ID3v2 tag. Now that the totals are known, write the tag over it.
-  size_t tag_size = lame_get_lametag_frame(flags, NULL, 0);
-  if (tag_size > 0 && tag_size <= buffer->length) {
-    if (lame_get_lametag_frame(flags, buffer->data, tag_size) != tag_size) {
-      return LAME_SHIM_ERROR_ENCODE_FAILED;
-    }
+  // is no ID3v2 tag. Now that the totals are known, LAME makes the tag.
+  size_t tag_size = lame_get_lametag_frame(encoder->flags, NULL, 0);
+  if (tag_size == 0) return LAME_SHIM_OK;
+  if (tag_size > UINT32_MAX || !lame_shim_reserve(tag, (uint32_t)tag_size)) {
+    return LAME_SHIM_ERROR_OUT_OF_MEMORY;
   }
+  if (lame_get_lametag_frame(encoder->flags, tag->data, tag_size) !=
+      tag_size) {
+    return LAME_SHIM_ERROR_ENCODE_FAILED;
+  }
+  tag->length = (uint32_t)tag_size;
   return LAME_SHIM_OK;
+}
+
+int32_t lame_shim_encoder_encode(lame_shim_encoder *encoder,
+                                 const int16_t *pcm, uint32_t frame_count,
+                                 lame_shim_buffer **out) {
+  if (out == NULL) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
+  *out = NULL;
+  if (encoder == NULL || (pcm == NULL && frame_count > 0) ||
+      (uint64_t)frame_count * encoder->channel_count > INT32_MAX) {
+    return LAME_SHIM_ERROR_INVALID_ARGUMENT;
+  }
+  if (encoder->closed) return LAME_SHIM_ERROR_ENCODER_STATE;
+  lame_shim_buffer *buffer = lame_shim_buffer_new();
+  if (buffer == NULL) return LAME_SHIM_ERROR_OUT_OF_MEMORY;
+  int32_t status = lame_shim_encode_into(encoder, pcm, frame_count, buffer);
+  if (status != LAME_SHIM_OK) {
+    encoder->closed = 1;
+    lame_shim_buffer_release(buffer);
+    return status;
+  }
+  *out = buffer;
+  return LAME_SHIM_OK;
+}
+
+int32_t lame_shim_encoder_finish(lame_shim_encoder *encoder,
+                                 lame_shim_buffer **tail,
+                                 lame_shim_buffer **tag) {
+  if (tail == NULL || tag == NULL) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
+  *tail = NULL;
+  *tag = NULL;
+  if (encoder == NULL) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
+  if (encoder->closed) return LAME_SHIM_ERROR_ENCODER_STATE;
+  encoder->closed = 1;
+  lame_shim_buffer *tail_buffer = lame_shim_buffer_new();
+  lame_shim_buffer *tag_buffer = lame_shim_buffer_new();
+  int32_t status = tail_buffer == NULL || tag_buffer == NULL
+                       ? LAME_SHIM_ERROR_OUT_OF_MEMORY
+                       : lame_shim_finish_into(encoder, tail_buffer,
+                                               tag_buffer);
+  if (status != LAME_SHIM_OK) {
+    lame_shim_buffer_release(tail_buffer);
+    lame_shim_buffer_release(tag_buffer);
+    return status;
+  }
+  *tail = tail_buffer;
+  *tag = tag_buffer;
+  return LAME_SHIM_OK;
+}
+
+void lame_shim_encoder_release(lame_shim_encoder *encoder) {
+  if (encoder == NULL) return;
+  if (encoder->flags != NULL) lame_close(encoder->flags);
+  free(encoder);
 }
 
 int32_t lame_shim_encode_pcm16(const int16_t *pcm, uint32_t frame_count,
@@ -142,42 +264,30 @@ int32_t lame_shim_encode_pcm16(const int16_t *pcm, uint32_t frame_count,
   if (out == NULL) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
   *out = NULL;
   if ((pcm == NULL && frame_count > 0) ||
-      (channel_count != 1 && channel_count != 2) || sample_rate == 0 ||
-      sample_rate > 192000u || quality > 9u ||
       (uint64_t)frame_count * channel_count > INT32_MAX) {
     return LAME_SHIM_ERROR_INVALID_ARGUMENT;
   }
-  switch (mode) {
-    case LAME_SHIM_MODE_CBR:
-    case LAME_SHIM_MODE_ABR:
-      if (value < 8u || value > 320u) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
-      break;
-    case LAME_SHIM_MODE_VBR:
-      if (value > 9u) return LAME_SHIM_ERROR_INVALID_ARGUMENT;
-      break;
-    default:
-      return LAME_SHIM_ERROR_INVALID_ARGUMENT;
-  }
+  lame_shim_encoder *encoder = NULL;
+  int32_t status = lame_shim_encoder_open(channel_count, sample_rate, mode,
+                                          value, quality, &encoder);
+  if (status != LAME_SHIM_OK) return status;
 
-  lame_shim_buffer *buffer =
-      (lame_shim_buffer *)calloc(1, sizeof(lame_shim_buffer));
-  if (buffer == NULL) return LAME_SHIM_ERROR_OUT_OF_MEMORY;
-  lame_global_flags *flags = lame_init();
-  if (flags == NULL) {
-    free(buffer);
-    return LAME_SHIM_ERROR_OUT_OF_MEMORY;
-  }
-
-  int32_t status = LAME_SHIM_OK;
-  if (!lame_shim_configure(flags, channel_count, sample_rate, mode, value,
-                          quality) ||
-      lame_init_params(flags) < 0) {
-    status = LAME_SHIM_ERROR_UNSUPPORTED_CONFIG;
+  lame_shim_buffer *buffer = lame_shim_buffer_new();
+  lame_shim_buffer *tag = lame_shim_buffer_new();
+  if (buffer == NULL || tag == NULL) {
+    status = LAME_SHIM_ERROR_OUT_OF_MEMORY;
   } else {
-    status = lame_shim_encode_all(flags, pcm, frame_count, channel_count, buffer);
+    status = lame_shim_encode_into(encoder, pcm, frame_count, buffer);
   }
-  lame_close(flags);
-
+  if (status == LAME_SHIM_OK) {
+    status = lame_shim_finish_into(encoder, buffer, tag);
+  }
+  if (status == LAME_SHIM_OK && tag->length > 0 &&
+      tag->length <= buffer->length) {
+    memcpy(buffer->data, tag->data, tag->length);
+  }
+  lame_shim_encoder_release(encoder);
+  lame_shim_buffer_release(tag);
   if (status != LAME_SHIM_OK) {
     lame_shim_buffer_release(buffer);
     return status;
