@@ -1,93 +1,93 @@
 {
   "schema": 1,
-  "sourceKey": "7c627ac66c992f82540cf0dc32cb3ba884cfbebabd25b38d1d1189a4ee3cf528",
-  "release": "https://github.com/Telosnex/lame/releases/tag/native-7c627ac66c992f82",
+  "sourceKey": "ed382ddc978012a06b37f3e76b8fbba1e8318b176ff8c1c7be20c864dea917e3",
+  "release": "https://github.com/Telosnex/lame/releases/tag/native-ed382ddc978012a0",
   "targets": {
     "android-arm": {
-      "runner": "ubuntu22 20261129.378.1",
-      "toolchain": "Android NDK 28.2.13676358, cmake version 3.31.6",
+      "runner": "ubuntu22 20261207.385.1",
+      "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "liblame.so",
-          "sha256": "671790d6f32b609487ade14332b8b5bfc6fe561928c5597a4972f381d14e9a49",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/android-arm-liblame.so.gz",
-          "downloadSha256": "1358eb8861b9622f15ec9bda6d4259f9a25f812fe5bb4b9d5784ccb63b3a31ea",
+          "sha256": "4165fc719b980179c1f360f3d1257b67194010c1720bb6c628bc3023b93f10ae",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/android-arm-liblame.so.gz",
+          "downloadSha256": "d3e22e6b849f15135214a0e93f6b7e95eaef2100b1d3b6202f8a1a0e9df0de99",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "android-arm64": {
-      "runner": "ubuntu22 20261129.378.1",
-      "toolchain": "Android NDK 28.2.13676358, cmake version 3.31.6",
+      "runner": "ubuntu22 20261207.385.1",
+      "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "liblame.so",
-          "sha256": "672726155f8cc452a5266a8499bb10e1d3b3512393fcf48de6a771e11e6f71d9",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/android-arm64-liblame.so.gz",
-          "downloadSha256": "a5363b6a86ab74d1c9b71740440d95771167594d53b156dec952eae5321309fe",
+          "sha256": "57fe3fb5577c584e276590d374705ae51b72f3323ce31dce1363ddd744d46e27",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/android-arm64-liblame.so.gz",
+          "downloadSha256": "3164a6f5dfd3d91e5cd31d53ef4bee97212c8a90f3d26d503cf084e0fa5405c1",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "android-x64": {
-      "runner": "ubuntu22 20261129.378.1",
-      "toolchain": "Android NDK 28.2.13676358, cmake version 3.31.6",
+      "runner": "ubuntu22 20261207.385.1",
+      "toolchain": "Android NDK 30.0.16248370, cmake version 3.31.6",
       "minOSVersion": 24,
       "files": [
         {
           "name": "liblame.so",
-          "sha256": "ed4f8d4603c1094e5e6be80196a4501b776de5ff786474e9156c4046b518b77e",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/android-x64-liblame.so.gz",
-          "downloadSha256": "cdea51a8e739c1072a13b280ee77f4052cc033d61282d9e02aaf8dee211077c3",
+          "sha256": "e4d6a7078557b583d24ae6e8d69be0a4ae9b61d8e86559a26e5ddac5cb2def14",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/android-x64-liblame.so.gz",
+          "downloadSha256": "d4a3b836593425b0b1e4bf7215cedefbef3ea66915e46fb42da28138117f4b12",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "ios-arm64-iphoneos": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 13,
       "files": [
         {
           "name": "liblame.dylib",
-          "sha256": "755d183a8c742f6792f820c35f8f21bac33a4bd503a0ae2c8dd3450812ecf824",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/ios-arm64-iphoneos-liblame.dylib.gz",
-          "downloadSha256": "7237b83e113f4bedc53a02f4f4f84e83d65638543c8f51a22de78f2c0ac65e47",
+          "sha256": "eb35cedcd0487b4221534f45acf06e46b0c48e29c6694b06abbdd97befa3dfaf",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/ios-arm64-iphoneos-liblame.dylib.gz",
+          "downloadSha256": "91eb414e0f3f0e0b5933049ff28b0788f187ab18b061d143172bebf5e99ca71c",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "ios-arm64-iphonesimulator": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 13,
       "files": [
         {
           "name": "liblame.dylib",
-          "sha256": "739f1826cabe4e63d3deba8b119434a333bee21aa778d03a6c30d1aa79e33378",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/ios-arm64-iphonesimulator-liblame.dylib.gz",
-          "downloadSha256": "959ba50735198682115abdd1b1348595ddf381240dd6fd2a1a121829af956aa2",
+          "sha256": "458fa5d0ee47c241ccde4216b82bdd70a12cbf371251d6723c90e45e2a43064b",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/ios-arm64-iphonesimulator-liblame.dylib.gz",
+          "downloadSha256": "783431860588d8230a2bdf5619f65f40220a9fac1804cc2be767d80d7e87a656",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "ios-x64-iphonesimulator": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 13,
       "files": [
         {
           "name": "liblame.dylib",
-          "sha256": "3e0064b26c323886dd3b66f953d384a770d76d45f5a3127ab15b4230c4487408",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/ios-x64-iphonesimulator-liblame.dylib.gz",
-          "downloadSha256": "6cbf4807305668cac62b09432996abb8de5ef6d811542ddab318cd8f2c96ed41",
+          "sha256": "ac1e2fc5a4a8b90af99f24983bcb2acfabe26ac41d78c0c6f05754628322e36a",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/ios-x64-iphonesimulator-liblame.dylib.gz",
+          "downloadSha256": "501c5730a2e73d33f42b9f77855fc1f2a6c741c069421f5134bf8bb676b7e59b",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
@@ -99,9 +99,9 @@
       "files": [
         {
           "name": "liblame.so",
-          "sha256": "ba547ce9eb9ad8ae0df1aeea7f2dd74d6406c2924bf3cea82788dbfc6bba99be",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/linux-arm64-liblame.so.gz",
-          "downloadSha256": "d114e514ca604f750f731ecbb29bd260d0ee1dcbb3394f5e11db921ab91b3f24",
+          "sha256": "03f006f4ca25314a107b844da493a57760789ca5bd8a847016985b235dbc2b63",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/linux-arm64-liblame.so.gz",
+          "downloadSha256": "84d816147dfb50dd40c3dfca8dc8b90b91ef211e85787d5822eaceb0bbe626f3",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
@@ -113,39 +113,39 @@
       "files": [
         {
           "name": "liblame.so",
-          "sha256": "434573e6cf8205a5fbdab21978736840001a2cd240d24e7ed934cdee710b8869",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/linux-x64-liblame.so.gz",
-          "downloadSha256": "a331845ad75b7b5367516a2c101f394eb4f4367a8921d1c30b0114442621eb9a",
+          "sha256": "ed655ce997170e3850311712cf241db121a0ed598edd2606705c52fc641ef460",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/linux-x64-liblame.so.gz",
+          "downloadSha256": "9c40bdf038d327cb352cdc75bf2ba3e34fb0365c9a1767b1e9280d3d83a08032",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "macos-arm64": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 12,
       "files": [
         {
           "name": "liblame.dylib",
-          "sha256": "4acf1d93180e0ed92cba18b48381aeeda79a151e7a07318bf5bcbf6a722d4ec3",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/macos-arm64-liblame.dylib.gz",
-          "downloadSha256": "fdfde24d87da25bd7f26d0731c677231df625fa0c9a0bffa1f350c71772ced32",
+          "sha256": "f6899d64d5bbe2c36d4a9b0c33571fedfd0b7d94444062036b2df5c2134e2537",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/macos-arm64-liblame.dylib.gz",
+          "downloadSha256": "13cb33a56d61ff3ef51dda7c363773d057d917eb47458ed4d397e491cdd41b58",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
       ]
     },
     "macos-x64": {
-      "runner": "macos15 20261130.0572.1",
+      "runner": "macos15 20261207.0585.1",
       "toolchain": "Xcode 16.4, cmake version 4.5.1",
       "minOSVersion": 12,
       "files": [
         {
           "name": "liblame.dylib",
-          "sha256": "65e194618b35d5132d2ed4c51f3199e18189ce6c5667d35cf09d6555e305ce0c",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/macos-x64-liblame.dylib.gz",
-          "downloadSha256": "2ee96b111491e3b6b3c9b4c34d4388901c4bb144f775667f2a8026021ead711f",
+          "sha256": "1288d911e6d9026811c5976c1829d08198942f1f52c76e845ca72a661ed94a34",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/macos-x64-liblame.dylib.gz",
+          "downloadSha256": "0b72efd20e9ab3f0beb10597cbb55ff2952b24ac0a823c470d87deb9ce3c1c09",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
@@ -157,9 +157,9 @@
       "files": [
         {
           "name": "lame.dll",
-          "sha256": "fa6834a0451ebb71e57fd7fdef81887e7712d723a638ed9d6dfb788099e01bf8",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/windows-arm64-lame.dll.gz",
-          "downloadSha256": "e6681855351ae93c6d7a35b16fff691aa5fe984fc83b3070d68ea696ed580aff",
+          "sha256": "b6d0bbd3284a24318db49f08fb266f018de1a2379850cbb813c698828be4a0f1",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/windows-arm64-lame.dll.gz",
+          "downloadSha256": "85cdb7aedac262d03543d14fcdfadadfd09d4a12f90039a59bdb1dfa64fe257b",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }
@@ -171,9 +171,9 @@
       "files": [
         {
           "name": "lame.dll",
-          "sha256": "992acd87055fea24ef60ac6c0093e95d5bbe4d028f742b415a1b6cabc65ec1d7",
-          "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/windows-x64-lame.dll.gz",
-          "downloadSha256": "4152a445fe2d2a2d7e788fe0a95a466b93abe054207ac1e8c599f3ce7db9469d",
+          "sha256": "cc4e78e465d124bdba99106f5901039f452daaf636f218d0d1ac72bcb3b6ac39",
+          "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/windows-x64-lame.dll.gz",
+          "downloadSha256": "f24f07bc0f8fed0ad3058ff40497740e948cd4455acfccaae64d8259adfff859",
           "delivery": "bundle",
           "asset": "lame_bindings_generated.dart"
         }

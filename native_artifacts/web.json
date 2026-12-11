@@ -1,31 +1,31 @@
 {
   "schema": 1,
-  "sourceKey": "7c627ac66c992f82540cf0dc32cb3ba884cfbebabd25b38d1d1189a4ee3cf528",
-  "release": "https://github.com/Telosnex/lame/releases/tag/native-7c627ac66c992f82",
+  "sourceKey": "ed382ddc978012a06b37f3e76b8fbba1e8318b176ff8c1c7be20c864dea917e3",
+  "release": "https://github.com/Telosnex/lame/releases/tag/native-ed382ddc978012a0",
   "runner": "ubuntu-24.04, emscripten/emsdk@sha256:67df07bc59f86685818fa801d340b54e576fe4276cfd3bcfc4da61d564217737",
   "toolchain": "Emscripten 5.0.0 (a7c5deabd7c88ba1c38ebe988112256775f944c6)",
-  "webVersion": "9c014ddea58d1922",
+  "webVersion": "a0846397d7b9f42d",
   "files": [
     {
       "name": "lame_module.mjs",
-      "sha256": "2046c61e490f384653690cb5f6476a1d212cdfd82320bc68800428cd5af1b4a0",
-      "bytes": 10598,
+      "sha256": "d0ffcb50108ec2df0f709d3cf8398a54dcb7e46aa0c6fcfa3aae197f7ea75f4b",
+      "bytes": 11015,
       "source": "release",
-      "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/web-lame_module.mjs.gz",
-      "downloadSha256": "1955d79e8c6d73a20da0db373ae61db1fad7f6afa31ba96ecda7860d8e529ef0"
+      "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/web-lame_module.mjs.gz",
+      "downloadSha256": "f19cf51e185697e41aaea56c23a5e594965575e90619324e8719dc1c2157e733"
     },
     {
       "name": "lame_module.wasm",
-      "sha256": "9a8c0c193b4203b70f8f0cb619c66b5fa4a3c75566de6c5062b3daf08d37d98a",
-      "bytes": 218246,
+      "sha256": "8441dc7d4eda11e8c328ee1e842d73a9503c036337fb4fc50c5a36792c2b8d0a",
+      "bytes": 218839,
       "source": "release",
-      "url": "https://github.com/Telosnex/lame/releases/download/native-7c627ac66c992f82/web-lame_module.wasm.gz",
-      "downloadSha256": "71502e01376f21e60bb4b59d4ffe3ceb976250f4aa7282c4f7352364e2fe77b1"
+      "url": "https://github.com/Telosnex/lame/releases/download/native-ed382ddc978012a0/web-lame_module.wasm.gz",
+      "downloadSha256": "9752e909f3bb91a32fb681bb33ac498c09471b7f96f1bb04d8aa5b739b3a5ce6"
     },
     {
       "name": "lame_worker.mjs",
-      "sha256": "93da4b5c3d5dcf5285283abece25ffa5701b6b4447ad7a292c6c8eaa368bb099",
-      "bytes": 3536,
+      "sha256": "756ce3e4087f7580b1124bf6ab0661cb518948ebd646eeaa22c0a2becd79f185",
+      "bytes": 6481,
       "source": "lib/web/lame_worker.mjs"
     }
   ]
